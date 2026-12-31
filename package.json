@@ -6,14 +6,15 @@
   "type": "module",
   "main": "index.mjs",
   "scripts": {
-    "prestart": "node -e \"const fs = require('fs'); ['@modelcontextprotocol/sdk', 'playwright'].forEach(m => { if (!fs.existsSync('node_modules/' + m)) { console.error('Missing dependency: ' + m + ' — run npm install'); process.exit(1) } })\"",
+    "prestart": "node -e \"const fs = require('fs'); ['@modelcontextprotocol/sdk', 'chrome-devtools-mcp', 'playwright'].forEach(m => { if (!fs.existsSync('node_modules/' + m)) { console.error('Missing dependency: ' + m + ' — run npm install'); process.exit(1) } })\"",
     "start": "node index.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.19"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",
+    "chrome-devtools-mcp": "1.17.0",
     "playwright": "^1.52.0"
   },
   "repository": {
