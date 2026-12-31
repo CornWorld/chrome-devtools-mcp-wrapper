@@ -34,6 +34,7 @@
  */
 
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { basename, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launchChrome } from './lib/chrome-launcher.mjs';
@@ -290,9 +291,17 @@ async function main() {
   });
   logger.debug(`Tool filter configured`, { blocked: opts.blockTools, allowOnly: opts.allowOnly });
 
-  // 4. 组装上游 chrome-devtools-mcp 参数
+  // 4. 组装上游 chrome-devtools-mcp 参数。
+  // 上游以固定依赖随本仓库安装（见 package.json），用 node 直调入口文件：
+  // 上游发布的 tarball 里 bin 文件不带执行位（1.16/1.17 实测），npx 缓存原位更新
+  // 又不补 chmod，走 npx + sh exec 会在上游发版后随机死在 EACCES（MCP error
+  // -32000: Connection closed）。直调 JS 入口与 exec 位、npx 缓存彻底解耦。
+  const require = createRequire(import.meta.url);
+  const upstreamEntry = require.resolve(
+    'chrome-devtools-mcp/out/Default/gen/src/bin/chrome-devtools-mcp.js',
+  );
   const upstreamArgs = [
-    'chrome-devtools-mcp@latest',
+    upstreamEntry,
     `--browser-url=${browserUrl}`,
     '--experimentalPageIdRouting',
     '--experimentalStructuredContent',
@@ -303,7 +312,7 @@ async function main() {
   // 5. 启动 MCP Proxy
   logger.lifecycle(`Starting MCP proxy`);
   proxyInfo = await createProxy({
-    upstreamCommand: 'npx',
+    upstreamCommand: process.execPath,
     upstreamArgs,
     toolFilter,
     customTools,
